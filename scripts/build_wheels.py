@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -71,6 +72,7 @@ sys.exit(subprocess.call(cmd))
 
 def write_cross_file(wrappers):
     path = "/tmp/meson-android-arm64.ini"
+    numpy_cfg = shutil.which("numpy-config") or "numpy-config"
     with open(path, "w") as f:
         f.write(
             f"""[binaries]
@@ -80,6 +82,7 @@ fortran = '{wrappers["fc"]}'
 ar = '{TOOLCHAIN}/bin/llvm-ar'
 strip = '{TOOLCHAIN}/bin/llvm-strip'
 pkg-config = 'pkg-config'
+numpy-config = '{numpy_cfg}'
 
 [host_machine]
 system = 'android'
