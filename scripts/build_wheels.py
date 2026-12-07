@@ -16,6 +16,11 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 
 def write_cc_wrappers():
+    lld_dir = "/tmp/lld_bin"
+    os.makedirs(lld_dir, exist_ok=True)
+    lld_link = os.path.join(lld_dir, "ld")
+    if not os.path.exists(lld_link):
+        os.symlink(f"{TOOLCHAIN}/bin/ld.lld", lld_link)
     shim = "/tmp/android_cc.py"
     with open(shim, "w") as f:
         f.write(
@@ -37,7 +42,7 @@ cmd = [compiler, *args]
 if mode == "fc":
     sysroot = "{TOOLCHAIN}/sysroot"
     syslib = f"{{sysroot}}/usr/lib/aarch64-linux-android/{API}"
-    cmd.extend([f"--sysroot={{sysroot}}", f"-B{{syslib}}", f"-L{{syslib}}"])
+    cmd.extend(["-B/tmp/lld_bin", f"--sysroot={{sysroot}}", f"-B{{syslib}}", f"-L{{syslib}}"])
 else:
     cmd.append("-I{PY_PREFIX}/include/python3.15")
     cmd.append("-I{ANDROID_PREFIX}/include")
