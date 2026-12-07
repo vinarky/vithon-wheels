@@ -13,15 +13,17 @@ curl -fSL "https://github.com/OpenMathLib/OpenBLAS/releases/download/v${OPENBLAS
 tar -xzf openblas.tar.gz
 cd "OpenBLAS-${OPENBLAS_VER}"
 
-make -j"$(nproc)" \
-  TARGET=ARMV8 \
-  HOSTCC=gcc \
-  CC="$CC" \
-  AR="$AR" \
-  RANLIB="$RANLIB" \
-  ONLY_CBLAS=1 \
-  NOFORTRAN=1 \
-  USE_THREAD=1 \
-  NUM_THREADS=8 \
-  PREFIX="$HOME/android-prefix" \
-  libs shared install
+COMMON_ARGS=(
+  TARGET=ARMV8
+  HOSTCC=gcc
+  CC="$CC"
+  FC=aarch64-linux-gnu-gfortran
+  AR="$AR"
+  RANLIB="$RANLIB"
+  USE_THREAD=1
+  NUM_THREADS=8
+  PREFIX="$HOME/android-prefix"
+)
+
+make -j"$(nproc)" "${COMMON_ARGS[@]}" libs shared
+make "${COMMON_ARGS[@]}" install
