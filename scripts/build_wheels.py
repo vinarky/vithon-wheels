@@ -114,7 +114,8 @@ longdouble_format = 'IEEE_QUAD_LE'
 
 def retag_wheel(whl_path):
     base = os.path.basename(whl_path)
-    new_base = base.replace("linux_x86_64", "android_24_arm64_v8a")
+    tag = f"android_{API}_arm64_v8a"
+    new_base = base.replace("linux_x86_64", tag)
     out_path = os.path.join(OUT_DIR, new_base)
     with zipfile.ZipFile(whl_path, "r") as zin, zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
@@ -123,7 +124,7 @@ def retag_wheel(whl_path):
             if name.endswith(".cpython-315-x86_64-linux-gnu.so"):
                 name = name.replace(".cpython-315-x86_64-linux-gnu.so", ".cpython-315-aarch64-linux-android.so")
             if name.endswith("/WHEEL"):
-                data = data.replace(b"linux_x86_64", b"android_24_arm64_v8a")
+                data = data.replace(b"linux_x86_64", tag.encode("ascii"))
             if name.endswith("/RECORD"):
                 data = b""
             zout.writestr(name, data)
