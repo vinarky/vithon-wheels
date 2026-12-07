@@ -34,11 +34,17 @@ for a in sys.argv[2:]:
         continue
     args.append(a)
 cmd = [compiler, *args]
-if mode != "fc":
+if mode == "fc":
+    sysroot = "{TOOLCHAIN}/sysroot"
+    syslib = f"{{sysroot}}/usr/lib/aarch64-linux-android/{API}"
+    cmd.extend([f"--sysroot={{sysroot}}", f"-B{{syslib}}", f"-L{{syslib}}"])
+else:
     cmd.append("-I{PY_PREFIX}/include/python3.15")
     cmd.append("-I{ANDROID_PREFIX}/include")
 if not is_compile and not is_probe:
-    cmd.extend(["-L{PY_PREFIX}/lib", "-lpython3.15", "-L{ANDROID_PREFIX}/lib", "-lopenblas", "-L{GF_LIB}", "-lgfortran", "-lm"])
+    if mode != "fc" or "-shared" in args:
+        cmd.extend(["-L{PY_PREFIX}/lib", "-lpython3.15", "-L{ANDROID_PREFIX}/lib", "-lopenblas"])
+    cmd.extend(["-L{GF_LIB}", "-lgfortran", "-lm"])
 sys.exit(subprocess.call(cmd))
 """
         )
