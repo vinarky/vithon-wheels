@@ -42,7 +42,7 @@ args = []
 is_compile = "-c" in sys.argv[2:]
 is_probe = any(a in ("--version", "-v", "-V", "-print-search-dirs") for a in sys.argv[2:])
 for a in sys.argv[2:]:
-    if a.startswith("-I") and ("/opt/hostedtoolcache/Python" in a or "/usr/include/python" in a):
+    if a.startswith("-I") and (a.endswith("/include/python3.15") or "/usr/include/python" in a):
         continue
     args.append(a)
 cmd = [compiler, *args]
