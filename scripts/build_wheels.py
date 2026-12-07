@@ -15,25 +15,54 @@ OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
-def write_cross_file():
+def write_cc_wrappers():
+    shim = "/tmp/android_cc.py"
+    with open(shim, "w") as f:
+        f.write(
+            f"""import os, subprocess, sys
+mode = sys.argv[1]
+compiler = {{
+    "cc": "{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang",
+    "cxx": "{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++",
+    "fc": "{FC}",
+}}[mode]
+args = []
+is_compile = "-c" in sys.argv[2:]
+is_probe = any(a in ("--version", "-v", "-V", "-print-search-dirs") for a in sys.argv[2:])
+for a in sys.argv[2:]:
+    if "/opt/hostedtoolcache/Python" in a or "/usr/include/python" in a:
+        continue
+    args.append(a)
+cmd = [compiler, *args]
+if mode != "fc":
+    cmd.append("-I{PY_PREFIX}/include/python3.15")
+    cmd.append("-I{ANDROID_PREFIX}/include")
+if not is_compile and not is_probe:
+    cmd.extend(["-L{PY_PREFIX}/lib", "-lpython3.15", "-L{ANDROID_PREFIX}/lib", "-lopenblas", "-L{GF_LIB}", "-lgfortran", "-lm"])
+sys.exit(subprocess.call(cmd))
+"""
+        )
+    wrappers = {}
+    for m in ("cc", "cxx", "fc"):
+        p = f"/tmp/android-{m}.sh"
+        with open(p, "w") as f:
+            f.write(f"#!/usr/bin/env bash\nexec {sys.executable} {shim} {m} \"$@\"\n")
+        os.chmod(p, 0o755)
+        wrappers[m] = p
+    return wrappers
+
+
+def write_cross_file(wrappers):
     path = "/tmp/meson-android-arm64.ini"
     with open(path, "w") as f:
         f.write(
             f"""[binaries]
-c = '{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang'
-cpp = '{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++'
+c = '{wrappers["cc"]}'
+cpp = '{wrappers["cxx"]}'
+fortran = '{wrappers["fc"]}'
 ar = '{TOOLCHAIN}/bin/llvm-ar'
 strip = '{TOOLCHAIN}/bin/llvm-strip'
-fortran = '{FC}'
 pkg-config = 'pkg-config'
-
-[built-in options]
-c_args = ['-I{PY_PREFIX}/include/python3.15', '-I{ANDROID_PREFIX}/include']
-cpp_args = ['-I{PY_PREFIX}/include/python3.15', '-I{ANDROID_PREFIX}/include']
-fortran_args = ['-fPIC']
-c_link_args = ['-L{PY_PREFIX}/lib', '-lpython3.15', '-L{ANDROID_PREFIX}/lib', '-L{GF_LIB}']
-cpp_link_args = ['-L{PY_PREFIX}/lib', '-lpython3.15', '-L{ANDROID_PREFIX}/lib', '-L{GF_LIB}']
-fortran_link_args = ['-L{GF_LIB}']
 
 [host_machine]
 system = 'android'
@@ -70,17 +99,18 @@ def retag_wheel(whl_path):
 
 def main():
     pkgs = [p.strip() for p in sys.argv[1].split(",") if p.strip()]
-    cross = write_cross_file()
+    wrappers = write_cc_wrappers()
+    cross = write_cross_file(wrappers)
     env = os.environ.copy()
     env["PKG_CONFIG_PATH"] = f"{ANDROID_PREFIX}/lib/pkgconfig:{PY_PREFIX}/lib/pkgconfig"
 
     tmp_out = "/tmp/wheels_raw"
     os.makedirs(tmp_out, exist_ok=True)
     for pkg in pkgs:
-        print(f"=== Building {pkg} ===")
+        print(f"=== Building {pkg} from source ===")
         cmd = [
             sys.executable, "-m", "pip", "wheel",
-            "--no-deps", "--no-build-isolation",
+            "--no-deps", "--no-build-isolation", "--no-binary", ":all:",
             f"-Csetup-args=--cross-file={cross}",
             "-w", tmp_out,
             pkg,
