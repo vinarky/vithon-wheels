@@ -9,6 +9,8 @@ API = os.environ.get("ANDROID_API", "24")
 TOOLCHAIN = f"{NDK_DIR}/toolchains/llvm/prebuilt/linux-x86_64"
 PY_PREFIX = f"{HOME}/py-android/prefix"
 ANDROID_PREFIX = f"{HOME}/android-prefix"
+FC = os.environ["FC"]
+GF_LIB = os.environ["GFORTRAN_LIBDIR"]
 OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -22,14 +24,16 @@ c = '{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang'
 cpp = '{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++'
 ar = '{TOOLCHAIN}/bin/llvm-ar'
 strip = '{TOOLCHAIN}/bin/llvm-strip'
-fortran = 'aarch64-linux-gnu-gfortran'
+fortran = '{FC}'
 pkg-config = 'pkg-config'
 
 [built-in options]
 c_args = ['-I{PY_PREFIX}/include/python3.15', '-I{ANDROID_PREFIX}/include']
 cpp_args = ['-I{PY_PREFIX}/include/python3.15', '-I{ANDROID_PREFIX}/include']
-c_link_args = ['-L{PY_PREFIX}/lib', '-lpython3.15', '-L{ANDROID_PREFIX}/lib']
-cpp_link_args = ['-L{PY_PREFIX}/lib', '-lpython3.15', '-L{ANDROID_PREFIX}/lib']
+fortran_args = ['-fPIC']
+c_link_args = ['-L{PY_PREFIX}/lib', '-lpython3.15', '-L{ANDROID_PREFIX}/lib', '-L{GF_LIB}']
+cpp_link_args = ['-L{PY_PREFIX}/lib', '-lpython3.15', '-L{ANDROID_PREFIX}/lib', '-L{GF_LIB}']
+fortran_link_args = ['-L{GF_LIB}']
 
 [host_machine]
 system = 'android'
