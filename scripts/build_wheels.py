@@ -64,11 +64,16 @@ if mode == "fc":
     syslib = f"{{sysroot}}/usr/lib/aarch64-linux-android/{API}"
     cmd.extend(["-B/tmp/lld_bin", f"--sysroot={{sysroot}}", f"-B{{syslib}}", f"-L{{syslib}}"])
 else:
+    cmd.append("-mno-outline-atomics")
     cmd.append("-I{PY_PREFIX}/include/python3.15")
     cmd.append("-I{ANDROID_PREFIX}/include")
     if any("threading.cc" in a for a in args):
         cmd.extend(["-include", "/tmp/android_compat.h"])
 if not is_compile and not is_probe:
+    if mode == "cxx":
+        cmd.append("-static-libstdc++")
+    if mode in ("cc", "cxx") and "-fopenmp" in args:
+        cmd.append("-static-openmp")
     if mode != "fc" or "-shared" in args:
         cmd.extend(["-L{PY_PREFIX}/lib", "-lpython3.15", "-L{ANDROID_PREFIX}/lib", "-lopenblas"])
     cmd.extend(["-L{GF_LIB}", "-lgfortran", "-lm"])
