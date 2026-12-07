@@ -17,13 +17,14 @@ COMMON_ARGS=(
   TARGET=ARMV8
   HOSTCC=gcc
   CC="$CC"
-  FC=aarch64-linux-gnu-gfortran
+  FC="$FC"
   AR="$AR"
   RANLIB="$RANLIB"
+  EXTRALIB="-L$GFORTRAN_LIBDIR -lgfortran -lm"
   USE_THREAD=1
   NUM_THREADS=8
   PREFIX="$HOME/android-prefix"
 )
 
-make -j"$(nproc)" "${COMMON_ARGS[@]}" libs shared
-make "${COMMON_ARGS[@]}" install
+make -j"$(nproc)" "${COMMON_ARGS[@]}" libs
+make "${COMMON_ARGS[@]}" NO_SHARED=1 install
