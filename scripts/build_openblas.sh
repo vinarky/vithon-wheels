@@ -26,7 +26,7 @@ COMMON_ARGS=(
   PREFIX="$HOME/android-prefix"
 )
 
-make -j"$(nproc)" "${COMMON_ARGS[@]}" libs
+make -j"$(nproc)" "${COMMON_ARGS[@]}" NO_SHARED=1
 make "${COMMON_ARGS[@]}" NO_SHARED=1 install
 ln -sf openblas.pc "$HOME/android-prefix/lib/pkgconfig/blas.pc"
 ln -sf openblas.pc "$HOME/android-prefix/lib/pkgconfig/lapack.pc"
