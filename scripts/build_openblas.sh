@@ -26,7 +26,9 @@ COMMON_ARGS=(
   PREFIX="$HOME/android-prefix"
 )
 
-make -j"$(nproc)" "${COMMON_ARGS[@]}" NO_SHARED=1 libs netlib
+make -j"$(nproc)" "${COMMON_ARGS[@]}" NO_SHARED=1 libs
+make -j"$(nproc)" "${COMMON_ARGS[@]}" NO_SHARED=1 netlib
 make "${COMMON_ARGS[@]}" NO_SHARED=1 install
+"$TOOLCHAIN/bin/llvm-nm" -g --defined-only "$HOME/android-prefix/lib/libopenblas.a" | grep -q "sgetrs_N_single"
 ln -sf openblas.pc "$HOME/android-prefix/lib/pkgconfig/blas.pc"
 ln -sf openblas.pc "$HOME/android-prefix/lib/pkgconfig/lapack.pc"
