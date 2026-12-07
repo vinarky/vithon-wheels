@@ -18,9 +18,15 @@ os.makedirs(OUT_DIR, exist_ok=True)
 def write_cc_wrappers():
     lld_dir = "/tmp/lld_bin"
     os.makedirs(lld_dir, exist_ok=True)
-    lld_link = os.path.join(lld_dir, "ld")
-    if not os.path.exists(lld_link):
-        os.symlink(f"{TOOLCHAIN}/bin/ld.lld", lld_link)
+    lld_wrap = os.path.join(lld_dir, "ld")
+    with open(lld_wrap, "w") as f:
+        f.write(
+            f"#!{sys.executable}\n"
+            f"import os, sys\n"
+            f"args = [a for a in sys.argv[1:] if a != '--fix-cortex-a53-835769']\n"
+            f"os.execv('{TOOLCHAIN}/bin/ld.lld', ['ld.lld', *args])\n"
+        )
+    os.chmod(lld_wrap, 0o755)
     shim = "/tmp/android_cc.py"
     with open(shim, "w") as f:
         f.write(
