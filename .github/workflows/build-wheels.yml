@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PY_VER: "3.15.2"
-      ANDROID_API: "24"
+      ANDROID_API: "26"
       NDK_VERSION: "27.2.12479018"
 
     steps:
