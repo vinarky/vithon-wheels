@@ -28,6 +28,19 @@ def write_cc_wrappers():
             f"os.execv('{TOOLCHAIN}/bin/ld.lld', ['ld.lld', *args])\n"
         )
     os.chmod(lld_wrap, 0o755)
+    compat_h = "/tmp/android_compat.h"
+    with open(compat_h, "w") as f:
+        f.write(
+            "#pragma once\n"
+            "#include <sched.h>\n"
+            "#include <pthread.h>\n"
+            "static inline int pthread_getaffinity_np(pthread_t t, size_t sz, cpu_set_t* cs) {\n"
+            "    (void)t; return sched_getaffinity(0, sz, cs);\n"
+            "}\n"
+            "static inline int pthread_setaffinity_np(pthread_t t, size_t sz, const cpu_set_t* cs) {\n"
+            "    (void)t; return sched_setaffinity(0, sz, cs);\n"
+            "}\n"
+        )
     shim = "/tmp/android_cc.py"
     with open(shim, "w") as f:
         f.write(
