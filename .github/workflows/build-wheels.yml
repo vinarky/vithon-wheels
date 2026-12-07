@@ -47,7 +47,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install meson meson-python ninja cython wheel setuptools setuptools-scm versioneer pybind11 numpy packaging
 
-      - name: Install Android NDK & Python Android embeddable package
+      - name: Install Android NDK, gfortran & Python Android embeddable package
         run: |
           mkdir -p $HOME/android-build/wheels_out
           NDK_DIR="$ANDROID_NDK_LATEST_HOME"
@@ -55,6 +55,14 @@ jobs:
           curl -fSL "https://www.python.org/ftp/python/${PY_VER}/python-${PY_VER}-aarch64-linux-android.tar.gz" -o /tmp/py-android.tar.gz
           mkdir -p $HOME/py-android
           tar -xzf /tmp/py-android.tar.gz -C $HOME/py-android
+
+          curl -fSL "https://github.com/mzakharo/android-gfortran/releases/download/r21e/gcc-arm64-linux-x86_64.tar.bz2" -o /tmp/android-gfortran.tar.bz2
+          mkdir -p $HOME/android-gfortran
+          tar -xjf /tmp/android-gfortran.tar.bz2 -C $HOME/android-gfortran
+          FC_BIN="$(find $HOME/android-gfortran -type f -name 'aarch64-linux-android-gfortran' | head -n1)"
+          GF_LIB_DIR="$(dirname "$(find $HOME/android-gfortran -name 'libgfortran.a' | head -n1)")"
+          echo "FC=$FC_BIN" >> $GITHUB_ENV
+          echo "GFORTRAN_LIBDIR=$GF_LIB_DIR" >> $GITHUB_ENV
 
       - name: Build OpenBLAS for aarch64-linux-android
         run: |
