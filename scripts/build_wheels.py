@@ -18,7 +18,7 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 CMAKE_PKGS = {"xgboost", "lightgbm"}
 SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet"}
-MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars"}
+MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars", "cryptography", "clarabel"}
 
 
 def write_cc_wrappers():
@@ -186,6 +186,9 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["PYO3_CROSS_INCLUDE_DIR"] = f"{PY_PREFIX}/include/python3.15"
         env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython3.15"
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
+        if pkg_key == "cryptography":
+            env["OPENSSL_DIR"] = f"{HOME}/android-openssl"
+            env["OPENSSL_STATIC"] = "1"
     elif pkg_key in CMAKE_PKGS:
         env["CMAKE_TOOLCHAIN_FILE"] = cmake_tc
         env["CMAKE_ARGS"] = f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API}"
