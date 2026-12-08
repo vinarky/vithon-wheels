@@ -61,6 +61,8 @@ is_probe = any(a in ("--version", "-v", "-V", "-print-search-dirs") for a in sys
 for a in sys.argv[2:]:
     if a.startswith("-I") and (a.endswith("/include/python3.15") or "/usr/include/python" in a):
         continue
+    if a == "-lrt" or a.startswith("-L/opt/hostedtoolcache"):
+        continue
     args.append(a)
 cmd = [compiler, *args]
 if mode == "fc":
