@@ -175,8 +175,17 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
     if pkg_key in MATURIN_PKGS:
         cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
         cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
+        rust_ld = "/tmp/rust-android-ld.sh"
+        with open(rust_ld, "w") as f:
+            f.write(
+                f"#!{sys.executable}\n"
+                f"import os, sys\n"
+                f"args = [a for a in sys.argv[1:] if a not in ('-lgcc', '-lpython3')]\n"
+                f"os.execv('{cc_bin}', ['{cc_bin}', *args])\n"
+            )
+        os.chmod(rust_ld, 0o755)
         env["CARGO_BUILD_TARGET"] = "aarch64-linux-android"
-        env["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"] = cc_bin
+        env["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"] = rust_ld
         env["CC_aarch64_linux_android"] = cc_bin
         env["CXX_aarch64_linux_android"] = cxx_bin
         env["AR_aarch64_linux_android"] = f"{TOOLCHAIN}/bin/llvm-ar"
