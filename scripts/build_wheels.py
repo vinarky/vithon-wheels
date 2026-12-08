@@ -184,6 +184,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["PYO3_CROSS_PYTHON_VERSION"] = "3.15"
         env["PYO3_CROSS_LIB_DIR"] = f"{PY_PREFIX}/lib"
         env["PYO3_CROSS_INCLUDE_DIR"] = f"{PY_PREFIX}/include/python3.15"
+        env["CFLAGS_aarch64_linux_android"] = f"-I{PY_PREFIX}/include/python3.15 -mno-outline-atomics"
         env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython3.15"
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "cryptography":
