@@ -251,7 +251,13 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             pkg = extracted
     elif pkg_key in CMAKE_PKGS:
         env["CMAKE_TOOLCHAIN_FILE"] = cmake_tc
-        env["CMAKE_ARGS"] = f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API}"
+        env["CMAKE_ARGS"] = (
+            f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} "
+            f"-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API} "
+            f"-DPython_EXECUTABLE={sys.executable} "
+            f"-DPython_INCLUDE_DIR={PY_PREFIX}/include/python3.15 "
+            f"-DPython_LIBRARY={PY_PREFIX}/lib/libpython3.15.so"
+        )
         if pkg_key == "xgboost":
             env["USE_OPENMP"] = "1"
     elif pkg_key in SETUPTOOLS_PKGS:
