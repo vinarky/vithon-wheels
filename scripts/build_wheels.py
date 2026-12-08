@@ -220,7 +220,6 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             if os.path.exists(pp):
                 txt = open(pp, "r", encoding="utf-8").read()
                 open(pp, "w", encoding="utf-8").write(txt.replace("locked = true", "locked = false"))
-            subprocess.run(["cargo", "generate-lockfile"], cwd=extracted, env=env, check=True)
             pkg = extracted
         if pkg_key.startswith("polars"):
             env["CARGO_BUILD_JOBS"] = "3"
