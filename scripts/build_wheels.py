@@ -200,6 +200,28 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         if pkg_key == "cryptography":
             env["OPENSSL_DIR"] = f"{HOME}/android-openssl"
             env["OPENSSL_STATIC"] = "1"
+        if pkg_key == "rustworkx":
+            src_dir = "/tmp/rustworkx_src"
+            shutil.rmtree(src_dir, ignore_errors=True)
+            os.makedirs(src_dir, exist_ok=True)
+            subprocess.run(
+                [sys.executable, "-m", "pip", "download", "--no-deps", "--no-build-isolation", "--no-binary", ":all:", "-d", src_dir, pkg],
+                env=base_env,
+                check=True,
+            )
+            archive = [os.path.join(src_dir, f) for f in os.listdir(src_dir)][0]
+            shutil.unpack_archive(archive, src_dir)
+            extracted = [
+                os.path.join(src_dir, d)
+                for d in os.listdir(src_dir)
+                if os.path.isdir(os.path.join(src_dir, d))
+            ][0]
+            pp = os.path.join(extracted, "pyproject.toml")
+            if os.path.exists(pp):
+                txt = open(pp, "r", encoding="utf-8").read()
+                open(pp, "w", encoding="utf-8").write(txt.replace("locked = true", "locked = false"))
+            subprocess.run(["cargo", "generate-lockfile"], cwd=extracted, env=env, check=True)
+            pkg = extracted
         if pkg_key.startswith("polars"):
             env["CARGO_BUILD_JOBS"] = "3"
             env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
