@@ -185,6 +185,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             )
         os.chmod(rust_ld, 0o755)
         env["CARGO_BUILD_TARGET"] = "aarch64-linux-android"
+        env["CARGO_TARGET_DIR"] = f"{HOME}/cargo-target"
         env["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"] = rust_ld
         env["CC_aarch64_linux_android"] = cc_bin
         env["CXX_aarch64_linux_android"] = cxx_bin
@@ -206,8 +207,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
             subprocess.run(
-                [sys.executable, "-m", "pip", "download", "--no-deps", "--no-binary", ":all:", "-d", src_dir, pkg],
-                env=env,
+                [sys.executable, "-m", "pip", "download", "--no-deps", "--no-build-isolation", "--no-binary", ":all:", "-d", src_dir, pkg],
+                env=base_env,
                 check=True,
             )
             archive = [os.path.join(src_dir, f) for f in os.listdir(src_dir)][0]
