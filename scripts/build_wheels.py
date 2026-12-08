@@ -17,7 +17,8 @@ OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 CMAKE_PKGS = {"xgboost", "lightgbm"}
-SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2"}
+SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet"}
+MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars"}
 
 
 def write_cc_wrappers():
@@ -143,7 +144,7 @@ string(APPEND CMAKE_MODULE_LINKER_FLAGS_INIT " -static-libstdc++ -static-openmp"
 def retag_wheel(whl_path):
     base = os.path.basename(whl_path)
     tag = f"android_{API}_arm64_v8a"
-    new_base = re.sub(r"(?:manylinux[^-]*_x86_64|linux_x86_64)", tag, base)
+    new_base = re.sub(r"(?:manylinux[^-]*_x86_64|linux_x86_64|linux_aarch64|android_\d+_arm64_v8a)", tag, base)
     out_path = os.path.join(OUT_DIR, new_base)
     with zipfile.ZipFile(whl_path, "r") as zin, zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
@@ -153,7 +154,7 @@ def retag_wheel(whl_path):
                 name = name.replace(".cpython-315-x86_64-linux-gnu.so", ".cpython-315-aarch64-linux-android.so")
             if name.endswith("/WHEEL"):
                 text = data.decode("utf-8", errors="replace")
-                text = re.sub(r"(?:manylinux[^\s]*x86_64|linux_x86_64)", tag, text)
+                text = re.sub(r"(?:manylinux[^\s]*x86_64|linux_x86_64|linux_aarch64|android_\d+_arm64_v8a)", tag, text)
                 data = text.encode("utf-8")
             if name.endswith("/RECORD"):
                 data = b""
@@ -171,7 +172,21 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         "--no-deps", "--no-build-isolation", "--no-binary", ":all:",
         "-w", tmp_out,
     ]
-    if pkg_key in CMAKE_PKGS:
+    if pkg_key in MATURIN_PKGS:
+        cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
+        cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
+        env["CARGO_BUILD_TARGET"] = "aarch64-linux-android"
+        env["CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"] = cc_bin
+        env["CC_aarch64_linux_android"] = cc_bin
+        env["CXX_aarch64_linux_android"] = cxx_bin
+        env["AR_aarch64_linux_android"] = f"{TOOLCHAIN}/bin/llvm-ar"
+        env["ANDROID_API_LEVEL"] = str(API)
+        env["PYO3_CROSS_PYTHON_VERSION"] = "3.15"
+        env["PYO3_CROSS_LIB_DIR"] = f"{PY_PREFIX}/lib"
+        env["PYO3_CROSS_INCLUDE_DIR"] = f"{PY_PREFIX}/include/python3.15"
+        env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython3.15"
+        env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
+    elif pkg_key in CMAKE_PKGS:
         env["CMAKE_TOOLCHAIN_FILE"] = cmake_tc
         env["CMAKE_ARGS"] = f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API}"
         if pkg_key == "xgboost":
@@ -183,7 +198,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
         env["PATH"] = f"{ANDROID_PREFIX}/bin:{env.get('PATH', '')}"
         cflags = f"-I{ANDROID_PREFIX}/include -I{ANDROID_PREFIX}/include/libxml2 -I{PY_PREFIX}/include/python3.15 -mno-outline-atomics"
-        if pkg_key in ("numexpr", "bottleneck"):
+        if pkg_key in ("numexpr", "bottleneck", "fastparquet"):
             import numpy as np
             cflags += f" -I{np.get_include()}"
         env["CFLAGS"] = cflags
