@@ -191,7 +191,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["OPENSSL_DIR"] = f"{HOME}/android-openssl"
             env["OPENSSL_STATIC"] = "1"
         if pkg_key.startswith("polars"):
-            env["CARGO_BUILD_JOBS"] = "2"
+            env["CARGO_BUILD_JOBS"] = "3"
             env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
             src_dir = "/tmp/polars_src"
             shutil.rmtree(src_dir, ignore_errors=True)
@@ -208,6 +208,14 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                 for d in os.listdir(src_dir)
                 if os.path.isdir(os.path.join(src_dir, d))
             ][0]
+            for root, _, files in os.walk(extracted):
+                if "Cargo.toml" in files:
+                    ct = os.path.join(root, "Cargo.toml")
+                    txt = open(ct, "r", encoding="utf-8").read()
+                    if '"clipboard"' in txt:
+                        new_txt = txt.replace('"clipboard",', "").replace(', "clipboard"', "").replace('"clipboard"', "")
+                        open(ct, "w", encoding="utf-8").write(new_txt)
+                        print("Disabled clipboard feature in", ct)
             subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
             pkg = extracted
     elif pkg_key in CMAKE_PKGS:
