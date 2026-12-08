@@ -64,7 +64,15 @@ jobs:
           echo "FC=$FC_BIN" >> $GITHUB_ENV
           echo "GFORTRAN_LIBDIR=$GF_LIB_DIR" >> $GITHUB_ENV
 
+      - name: Cache OpenBLAS prefix
+        id: cache-openblas
+        uses: actions/cache@v4
+        with:
+          path: ~/android-prefix
+          key: openblas-android-${{ env.ANDROID_API }}-${{ hashFiles('scripts/build_openblas.sh') }}
+
       - name: Build OpenBLAS for aarch64-linux-android
+        if: steps.cache-openblas.outputs.cache-hit != 'true'
         run: |
           bash scripts/build_openblas.sh
 
