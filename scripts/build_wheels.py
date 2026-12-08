@@ -260,6 +260,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         )
         if pkg_key == "xgboost":
             env["USE_OPENMP"] = "1"
+        if pkg_key == "osqp":
+            env["CMAKE_ARGS"] += " -DOSQP_ENABLE_INTERRUPT=OFF"
     elif pkg_key in SETUPTOOLS_PKGS:
         env["CC"] = wrappers["cc"]
         env["CXX"] = wrappers["cxx"]
