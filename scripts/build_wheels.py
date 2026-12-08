@@ -8,6 +8,8 @@ import zipfile
 HOME = os.environ["HOME"]
 NDK_DIR = os.environ["NDK_DIR"]
 API = os.environ.get("ANDROID_API", "24")
+PY_MM = os.environ.get("PY_MM", f"{sys.version_info.major}.{sys.version_info.minor}")
+PY_NODOT = PY_MM.replace(".", "")
 TOOLCHAIN = f"{NDK_DIR}/toolchains/llvm/prebuilt/linux-x86_64"
 PY_PREFIX = f"{HOME}/py-android/prefix"
 ANDROID_PREFIX = f"{HOME}/android-prefix"
@@ -17,8 +19,8 @@ OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 CMAKE_PKGS = {"xgboost", "lightgbm", "osqp"}
-SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet"}
-MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars", "polars-runtime-32", "cryptography", "clarabel", "rustworkx"}
+SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet", "pillow", "cffi", "psutil", "argon2-cffi-bindings"}
+MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars", "polars-runtime-32", "cryptography", "clarabel", "rustworkx", "rpds-py"}
 
 
 def write_cc_wrappers():
@@ -60,7 +62,7 @@ args = []
 is_compile = "-c" in sys.argv[2:]
 is_probe = any(a in ("--version", "-v", "-V", "-print-search-dirs") for a in sys.argv[2:])
 for a in sys.argv[2:]:
-    if a.startswith("-I") and (a.endswith("/include/python3.15") or "/usr/include/python" in a):
+    if a.startswith("-I") and (a.endswith("/include/python{PY_MM}") or "/usr/include/python" in a):
         continue
     if a == "-lrt" or a.startswith("-L/opt/hostedtoolcache") or a.startswith("-march=x86") or a.startswith("-mtune="):
         continue
@@ -72,7 +74,7 @@ if mode == "fc":
     cmd.extend(["-B/tmp/lld_bin", f"--sysroot={{sysroot}}", f"-B{{syslib}}", f"-L{{syslib}}"])
 else:
     cmd.append("-mno-outline-atomics")
-    cmd.append("-I{PY_PREFIX}/include/python3.15")
+    cmd.append("-I{PY_PREFIX}/include/python{PY_MM}")
     cmd.append("-I{ANDROID_PREFIX}/include")
     if any("threading.cc" in a for a in args):
         cmd.extend(["-include", "/tmp/android_compat.h"])
@@ -82,7 +84,7 @@ if not is_compile and not is_probe:
     if mode in ("cc", "cxx") and "-fopenmp" in args:
         cmd.append("-static-openmp")
     if mode != "fc" or "-shared" in args:
-        cmd.extend(["-L{PY_PREFIX}/lib", "-lpython3.15", "-L{ANDROID_PREFIX}/lib", "-lopenblas"])
+        cmd.extend(["-L{PY_PREFIX}/lib", "-lpython{PY_MM}", "-L{ANDROID_PREFIX}/lib", "-lopenblas"])
     cmd.extend(["-L{GF_LIB}", "-lgfortran", "-lm"])
 sys.exit(subprocess.call(cmd))
 """
@@ -150,8 +152,8 @@ def retag_wheel(whl_path):
         for item in zin.infolist():
             data = zin.read(item.filename)
             name = item.filename
-            if name.endswith(".cpython-315-x86_64-linux-gnu.so"):
-                name = name.replace(".cpython-315-x86_64-linux-gnu.so", ".cpython-315-aarch64-linux-android.so")
+            if name.endswith(f".cpython-{PY_NODOT}-x86_64-linux-gnu.so"):
+                name = name.replace(f".cpython-{PY_NODOT}-x86_64-linux-gnu.so", f".cpython-{PY_NODOT}-aarch64-linux-android.so")
             if name.endswith("/WHEEL"):
                 text = data.decode("utf-8", errors="replace")
                 text = re.sub(r"(?:manylinux[^\s]*x86_64|linux_x86_64|linux_aarch64|android_\d+_arm64_v8a)", tag, text)
@@ -191,11 +193,11 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["CXX_aarch64_linux_android"] = cxx_bin
         env["AR_aarch64_linux_android"] = f"{TOOLCHAIN}/bin/llvm-ar"
         env["ANDROID_API_LEVEL"] = str(API)
-        env["PYO3_CROSS_PYTHON_VERSION"] = "3.15"
+        env["PYO3_CROSS_PYTHON_VERSION"] = PY_MM
         env["PYO3_CROSS_LIB_DIR"] = f"{PY_PREFIX}/lib"
-        env["PYO3_CROSS_INCLUDE_DIR"] = f"{PY_PREFIX}/include/python3.15"
-        env["CFLAGS_aarch64_linux_android"] = f"-I{PY_PREFIX}/include/python3.15 -mno-outline-atomics"
-        env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython3.15"
+        env["PYO3_CROSS_INCLUDE_DIR"] = f"{PY_PREFIX}/include/python{PY_MM}"
+        env["CFLAGS_aarch64_linux_android"] = f"-I{PY_PREFIX}/include/python{PY_MM} -mno-outline-atomics"
+        env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython{PY_MM}"
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "cryptography":
             env["OPENSSL_DIR"] = f"{HOME}/android-openssl"
@@ -255,8 +257,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} "
             f"-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API} "
             f"-DPython_EXECUTABLE={sys.executable} "
-            f"-DPython_INCLUDE_DIR={PY_PREFIX}/include/python3.15 "
-            f"-DPython_LIBRARY={PY_PREFIX}/lib/libpython3.15.so"
+            f"-DPython_INCLUDE_DIR={PY_PREFIX}/include/python{PY_MM} "
+            f"-DPython_LIBRARY={PY_PREFIX}/lib/libpython{PY_MM}.so"
         )
         if pkg_key == "xgboost":
             env["USE_OPENMP"] = "1"
@@ -268,13 +270,13 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["LDSHARED"] = f"{wrappers['cc']} -shared"
         env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
         env["PATH"] = f"{ANDROID_PREFIX}/bin:{env.get('PATH', '')}"
-        cflags = f"-I{ANDROID_PREFIX}/include -I{ANDROID_PREFIX}/include/libxml2 -I{PY_PREFIX}/include/python3.15 -mno-outline-atomics"
+        cflags = f"-I{ANDROID_PREFIX}/include -I{ANDROID_PREFIX}/include/libxml2 -I{PY_PREFIX}/include/python{PY_MM} -mno-outline-atomics"
         if pkg_key in ("numexpr", "bottleneck", "fastparquet", "scs", "shapely"):
             import numpy as np
             cflags += f" -I{np.get_include()}"
         env["CFLAGS"] = cflags
         env["CXXFLAGS"] = cflags
-        env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib -L{PY_PREFIX}/lib -lpython3.15"
+        env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib -L{PY_PREFIX}/lib -lpython{PY_MM}"
         if pkg_key == "shapely":
             env["GEOS_INCLUDE_PATH"] = f"{ANDROID_PREFIX}/include"
             env["GEOS_LIBRARY_PATH"] = f"{ANDROID_PREFIX}/lib"
