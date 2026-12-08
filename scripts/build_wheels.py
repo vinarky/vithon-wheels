@@ -193,6 +193,23 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         if pkg_key.startswith("polars"):
             env["CARGO_BUILD_JOBS"] = "2"
             env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
+            src_dir = "/tmp/polars_src"
+            shutil.rmtree(src_dir, ignore_errors=True)
+            os.makedirs(src_dir, exist_ok=True)
+            subprocess.run(
+                [sys.executable, "-m", "pip", "download", "--no-deps", "--no-binary", ":all:", "-d", src_dir, pkg],
+                env=env,
+                check=True,
+            )
+            archive = [os.path.join(src_dir, f) for f in os.listdir(src_dir)][0]
+            shutil.unpack_archive(archive, src_dir)
+            extracted = [
+                os.path.join(src_dir, d)
+                for d in os.listdir(src_dir)
+                if os.path.isdir(os.path.join(src_dir, d))
+            ][0]
+            subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
+            pkg = extracted
     elif pkg_key in CMAKE_PKGS:
         env["CMAKE_TOOLCHAIN_FILE"] = cmake_tc
         env["CMAKE_ARGS"] = f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API}"
