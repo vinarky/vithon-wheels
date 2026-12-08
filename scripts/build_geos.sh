@@ -7,7 +7,7 @@ PREFIX="$HOME/android-prefix"
 mkdir -p /tmp/geos-build "$PREFIX"
 cd /tmp/geos-build
 
-curl -fSL "https://download.osgeo.org/geos/geos-${GEOS_VER}.tar.bz2" -o geos.tar.bz2
+curl -fSL --retry 3 "https://github.com/libgeos/geos/releases/download/${GEOS_VER}/geos-${GEOS_VER}.tar.bz2" -o geos.tar.bz2
 tar -xjf geos.tar.bz2
 cd "geos-${GEOS_VER}"
 
