@@ -17,7 +17,7 @@ OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 CMAKE_PKGS = {"xgboost", "lightgbm", "osqp"}
-SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet", "shapely"}
+SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet"}
 MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars", "polars-runtime-32", "cryptography", "clarabel", "rustworkx"}
 
 
