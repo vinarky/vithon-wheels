@@ -175,7 +175,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
     if pkg_key in MATURIN_PKGS:
         cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
         cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
-        rust_ld = "/tmp/rust-android-ld.sh"
+        rust_ld = "/tmp/aarch64-linux-android-clang"
         with open(rust_ld, "w") as f:
             f.write(
                 f"#!{sys.executable}\n"
