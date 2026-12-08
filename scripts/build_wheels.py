@@ -17,7 +17,7 @@ OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 CMAKE_PKGS = {"xgboost", "lightgbm"}
-SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck"}
+SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2"}
 
 
 def write_cc_wrappers():
