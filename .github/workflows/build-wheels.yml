@@ -47,6 +47,17 @@ jobs:
         with:
           targets: aarch64-linux-android
 
+      - name: Cache Cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/cargo-target
+          key: cargo-android-${{ env.ANDROID_API }}-${{ github.event.inputs.packages || 'default' }}-${{ hashFiles('scripts/build_wheels.py') }}
+          restore-keys: |
+            cargo-android-${{ env.ANDROID_API }}-
+
       - name: Install Python build tools
         run: |
           python -m pip install --upgrade pip
