@@ -121,6 +121,13 @@ jobs:
             bash scripts/build_geos.sh
           fi
 
+      - name: Build libjpeg-turbo if pillow requested
+        run: |
+          PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          if [[ ",${PKGS}," == *",pillow,"* ]]; then
+            bash scripts/build_pillow_libs.sh
+          fi
+
       - name: Build requested Python wheels
         run: |
           python scripts/build_wheels.py "${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
