@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,9 @@ FC = os.environ["FC"]
 GF_LIB = os.environ["GFORTRAN_LIBDIR"]
 OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
+
+CMAKE_PKGS = {"xgboost", "lightgbm"}
+SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck"}
 
 
 def write_cc_wrappers():
@@ -117,10 +121,27 @@ longdouble_format = 'IEEE_QUAD_LE'
     return path
 
 
+def write_cmake_toolchain():
+    path = "/tmp/android-cmake-toolchain.cmake"
+    with open(path, "w") as f:
+        f.write(
+            f"""set(ANDROID_ABI "arm64-v8a" CACHE STRING "")
+set(ANDROID_PLATFORM "android-{API}" CACHE STRING "")
+set(ANDROID_STL "c++_static" CACHE STRING "")
+include("{NDK_DIR}/build/cmake/android.toolchain.cmake")
+string(APPEND CMAKE_C_FLAGS_INIT " -mno-outline-atomics")
+string(APPEND CMAKE_CXX_FLAGS_INIT " -mno-outline-atomics")
+string(APPEND CMAKE_SHARED_LINKER_FLAGS_INIT " -static-libstdc++ -static-openmp")
+string(APPEND CMAKE_MODULE_LINKER_FLAGS_INIT " -static-libstdc++ -static-openmp")
+"""
+        )
+    return path
+
+
 def retag_wheel(whl_path):
     base = os.path.basename(whl_path)
     tag = f"android_{API}_arm64_v8a"
-    new_base = base.replace("linux_x86_64", tag)
+    new_base = re.sub(r"(?:manylinux[^-]*_x86_64|linux_x86_64)", tag, base)
     out_path = os.path.join(OUT_DIR, new_base)
     with zipfile.ZipFile(whl_path, "r") as zin, zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
@@ -129,7 +150,9 @@ def retag_wheel(whl_path):
             if name.endswith(".cpython-315-x86_64-linux-gnu.so"):
                 name = name.replace(".cpython-315-x86_64-linux-gnu.so", ".cpython-315-aarch64-linux-android.so")
             if name.endswith("/WHEEL"):
-                data = data.replace(b"linux_x86_64", tag.encode("ascii"))
+                text = data.decode("utf-8", errors="replace")
+                text = re.sub(r"(?:manylinux[^\s]*x86_64|linux_x86_64)", tag, text)
+                data = text.encode("utf-8")
             if name.endswith("/RECORD"):
                 data = b""
             zout.writestr(name, data)
@@ -138,10 +161,47 @@ def retag_wheel(whl_path):
     print("Built Android wheel:", out_path)
 
 
+def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
+    pkg_key = pkg.split("==")[0].split(">=")[0].strip().lower().replace("_", "-")
+    env = base_env.copy()
+    cmd = [
+        sys.executable, "-m", "pip", "wheel",
+        "--no-deps", "--no-build-isolation", "--no-binary", ":all:",
+        "-w", tmp_out,
+    ]
+    if pkg_key in CMAKE_PKGS:
+        env["CMAKE_TOOLCHAIN_FILE"] = cmake_tc
+        env["CMAKE_ARGS"] = f"-DCMAKE_TOOLCHAIN_FILE={cmake_tc} -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-{API}"
+        if pkg_key == "xgboost":
+            env["USE_OPENMP"] = "1"
+    elif pkg_key in SETUPTOOLS_PKGS:
+        env["CC"] = wrappers["cc"]
+        env["CXX"] = wrappers["cxx"]
+        env["LDSHARED"] = f"{wrappers['cc']} -shared"
+        env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
+        env["PATH"] = f"{ANDROID_PREFIX}/bin:{env.get('PATH', '')}"
+        cflags = f"-I{ANDROID_PREFIX}/include -I{ANDROID_PREFIX}/include/libxml2 -I{PY_PREFIX}/include/python3.15 -mno-outline-atomics"
+        if pkg_key in ("numexpr", "bottleneck"):
+            import numpy as np
+            cflags += f" -I{np.get_include()}"
+        env["CFLAGS"] = cflags
+        env["CXXFLAGS"] = cflags
+        env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib -L{PY_PREFIX}/lib -lpython3.15"
+        if pkg_key == "lxml":
+            env["WITH_XML2_CONFIG"] = f"{ANDROID_PREFIX}/bin/xml2-config"
+            env["WITH_XSLT_CONFIG"] = f"{ANDROID_PREFIX}/bin/xslt-config"
+    else:
+        cmd.append(f"-Csetup-args=--cross-file={cross}")
+
+    cmd.append(pkg)
+    subprocess.run(cmd, env=env, check=True)
+
+
 def main():
     pkgs = [p.strip() for p in sys.argv[1].split(",") if p.strip()]
     wrappers = write_cc_wrappers()
     cross = write_cross_file(wrappers)
+    cmake_tc = write_cmake_toolchain()
     env = os.environ.copy()
     env["PKG_CONFIG_PATH"] = f"{ANDROID_PREFIX}/lib/pkgconfig:{PY_PREFIX}/lib/pkgconfig"
 
@@ -149,14 +209,7 @@ def main():
     os.makedirs(tmp_out, exist_ok=True)
     for pkg in pkgs:
         print(f"=== Building {pkg} from source ===")
-        cmd = [
-            sys.executable, "-m", "pip", "wheel",
-            "--no-deps", "--no-build-isolation", "--no-binary", ":all:",
-            f"-Csetup-args=--cross-file={cross}",
-            "-w", tmp_out,
-            pkg,
-        ]
-        subprocess.run(cmd, env=env, check=True)
+        build_package(pkg, wrappers, cross, cmake_tc, env, tmp_out)
 
     for fn in os.listdir(tmp_out):
         if fn.endswith(".whl"):
