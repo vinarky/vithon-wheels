@@ -55,7 +55,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             ~/cargo-target
-          key: cargo-android-${{ env.ANDROID_API }}-${{ github.event.inputs.packages || 'default' }}-${{ hashFiles('scripts/build_wheels.py') }}
+          key: cargo-android-${{ env.ANDROID_API }}-${{ hashFiles('scripts/build_wheels.py') }}-${{ github.run_id }}
           restore-keys: |
             cargo-android-${{ env.ANDROID_API }}-
 
