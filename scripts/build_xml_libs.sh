@@ -8,6 +8,8 @@ PREFIX="$HOME/android-prefix"
 
 export CC="$TOOLCHAIN/bin/aarch64-linux-android${ANDROID_API}-clang -mno-outline-atomics"
 export CXX="$TOOLCHAIN/bin/aarch64-linux-android${ANDROID_API}-clang++ -mno-outline-atomics"
+export CFLAGS="-fPIC -O2"
+export CXXFLAGS="-fPIC -O2"
 export AR="$TOOLCHAIN/bin/llvm-ar"
 export RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
 export STRIP="$TOOLCHAIN/bin/llvm-strip"
