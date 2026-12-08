@@ -201,15 +201,15 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["OPENSSL_DIR"] = f"{HOME}/android-openssl"
             env["OPENSSL_STATIC"] = "1"
         if pkg_key == "rustworkx":
+            import json
+            import urllib.request
             src_dir = "/tmp/rustworkx_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
-            subprocess.run(
-                [sys.executable, "-m", "pip", "download", "--no-deps", "--no-build-isolation", "--no-binary", ":all:", "-d", src_dir, pkg],
-                env=base_env,
-                check=True,
-            )
-            archive = [os.path.join(src_dir, f) for f in os.listdir(src_dir)][0]
+            meta = json.loads(urllib.request.urlopen(f"https://pypi.org/pypi/{pkg_key}/json").read())
+            sdist_url = [u["url"] for u in meta["urls"] if u["packagetype"] == "sdist"][0]
+            archive = os.path.join(src_dir, os.path.basename(sdist_url))
+            urllib.request.urlretrieve(sdist_url, archive)
             shutil.unpack_archive(archive, src_dir)
             extracted = [
                 os.path.join(src_dir, d)
