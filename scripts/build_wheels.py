@@ -16,9 +16,9 @@ GF_LIB = os.environ["GFORTRAN_LIBDIR"]
 OUT_DIR = os.path.abspath("wheels_out")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-CMAKE_PKGS = {"xgboost", "lightgbm"}
-SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet"}
-MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars", "polars-runtime-32", "cryptography", "clarabel"}
+CMAKE_PKGS = {"xgboost", "lightgbm", "osqp"}
+SETUPTOOLS_PKGS = {"lxml", "numexpr", "bottleneck", "gmpy2", "fastparquet", "scs", "shapely"}
+MATURIN_PKGS = {"orjson", "cramjam", "pydantic-core", "safetensors", "tokenizers", "tiktoken", "polars", "polars-runtime-32", "cryptography", "clarabel", "rustworkx"}
 
 
 def write_cc_wrappers():
@@ -240,12 +240,16 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
         env["PATH"] = f"{ANDROID_PREFIX}/bin:{env.get('PATH', '')}"
         cflags = f"-I{ANDROID_PREFIX}/include -I{ANDROID_PREFIX}/include/libxml2 -I{PY_PREFIX}/include/python3.15 -mno-outline-atomics"
-        if pkg_key in ("numexpr", "bottleneck", "fastparquet"):
+        if pkg_key in ("numexpr", "bottleneck", "fastparquet", "scs", "shapely"):
             import numpy as np
             cflags += f" -I{np.get_include()}"
         env["CFLAGS"] = cflags
         env["CXXFLAGS"] = cflags
         env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib -L{PY_PREFIX}/lib -lpython3.15"
+        if pkg_key == "shapely":
+            env["GEOS_INCLUDE_PATH"] = f"{ANDROID_PREFIX}/include"
+            env["GEOS_LIBRARY_PATH"] = f"{ANDROID_PREFIX}/lib"
+            env["LDFLAGS"] += " -lgeos_c -lgeos -static-libstdc++"
         if pkg_key == "lxml":
             env["WITH_XML2_CONFIG"] = f"{ANDROID_PREFIX}/bin/xml2-config"
             env["WITH_XSLT_CONFIG"] = f"{ANDROID_PREFIX}/bin/xslt-config"
