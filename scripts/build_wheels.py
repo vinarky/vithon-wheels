@@ -231,6 +231,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt = re.sub(r'"symbolica/native_code_generation"\s*,?\s*', '', txt)
                         txt = re.sub(r'"dep:oneloop-python"\s*,?\s*', '', txt)
                         txt = re.sub(r'"dep:oneloop"\s*,?\s*', '', txt)
+                        txt = re.sub(r'"dep:vakint"\s*,?\s*', '', txt)
+                        txt = re.sub(r'\[target\.\'cfg\(not\(target_arch = "wasm32"\)\)\'\.dependencies\][\s\S]*?(?=\n\[|\Z)', '', txt)
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
                         txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
