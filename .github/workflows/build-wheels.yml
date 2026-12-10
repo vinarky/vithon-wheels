@@ -6,7 +6,7 @@ on:
       packages:
         description: "Packages to build (comma-separated: scipy,symbolica,statsmodels,scikit-learn,safetensors)"
         required: false
-        default: "scipy,statsmodels,scikit-learn"
+        default: "scipy,symbolica,statsmodels,scikit-learn"
   push:
     branches: [main]
     paths:
@@ -101,10 +101,10 @@ jobs:
             bash scripts/build_xml_libs.sh
           fi
 
-      - name: Build GMP/MPFR/MPC if gmpy2 requested
+      - name: Build GMP/MPFR/MPC if gmpy2 or symbolica requested
         run: |
           PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
-          if [[ ",${PKGS}," == *",gmpy2,"* ]]; then
+          if [[ ",${PKGS}," == *",gmpy2,"* || ",${PKGS}," == *",symbolica,"* ]]; then
             bash scripts/build_gmp_libs.sh
           fi
 
