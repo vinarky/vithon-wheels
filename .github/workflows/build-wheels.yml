@@ -149,3 +149,26 @@ jobs:
         with:
           name: vithon-android-arm64-wheels
           path: wheels_out/*.whl
+
+      - name: Publish wheels to shared GitHub Release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="android-aarch64-wheels"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Android aarch64 wheels" \
+              --notes "Android aarch64 Python wheels."
+          fi
+
+          shopt -s nullglob
+          wheels=(wheels_out/*.whl)
+          if (( ${#wheels[@]} == 0 )); then
+            echo "No .whl files found in wheels_out" >&2
+            exit 1
+          fi
+          for wheel in "${wheels[@]}"; do
+            gh release upload "$TAG" "$wheel" --repo "$GITHUB_REPOSITORY" --clobber
+          done

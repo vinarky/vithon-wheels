@@ -1,0 +1,61 @@
+name: Publish Android Wheels from Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Completed Build Android Wheels workflow run ID"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+
+    steps:
+      - name: Verify the source run is completed
+        run: |
+          if [[ ! "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "run_id must contain only digits" >&2
+            exit 1
+          fi
+          run_info="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json status,workflowName --jq '[.status, .workflowName] | @tsv')"
+          IFS=$'\t' read -r status workflow_name <<< "$run_info"
+          if [[ "$status" != "completed" || "$workflow_name" != "Build Android Wheels" ]]; then
+            echo "run_id must identify a completed Build Android Wheels run" >&2
+            exit 1
+          fi
+
+      - name: Download artifacts from the source run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.run_id }}
+          path: wheels-download
+
+      - name: Publish wheels to shared GitHub Release
+        run: |
+          TAG="android-aarch64-wheels"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Android aarch64 wheels" \
+              --notes "Android aarch64 Python wheels."
+          fi
+
+          mapfile -d '' -t wheels < <(find wheels-download -type f -name '*.whl' -print0)
+          if (( ${#wheels[@]} == 0 )); then
+            echo "No .whl files found in artifacts from run $RUN_ID" >&2
+            exit 1
+          fi
+          for wheel in "${wheels[@]}"; do
+            gh release upload "$TAG" "$wheel" --repo "$GITHUB_REPOSITORY" --clobber
+          done
