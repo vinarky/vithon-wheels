@@ -43,13 +43,8 @@ jobs:
 
       - name: Publish wheels to shared GitHub Release
         run: |
-          TAG="android-aarch64-wheels"
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Android aarch64 wheels" \
-              --notes "Android aarch64 Python wheels."
-          fi
+          TAG="v1.0.0"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
 
           mapfile -d '' -t wheels < <(find wheels-download -type f -name '*.whl' -print0)
           if (( ${#wheels[@]} == 0 )); then

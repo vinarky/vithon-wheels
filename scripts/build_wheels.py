@@ -196,8 +196,14 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["PYO3_CROSS_PYTHON_VERSION"] = PY_MM
         env["PYO3_CROSS_LIB_DIR"] = f"{PY_PREFIX}/lib"
         env["PYO3_CROSS_INCLUDE_DIR"] = f"{PY_PREFIX}/include/python{PY_MM}"
-        env["CFLAGS_aarch64_linux_android"] = f"-I{PY_PREFIX}/include/python{PY_MM} -mno-outline-atomics"
-        env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython{PY_MM}"
+        env["CFLAGS_aarch64_linux_android"] = (
+            f"-I{PY_PREFIX}/include/python{PY_MM} -I{ANDROID_PREFIX}/include -mno-outline-atomics"
+        )
+        env["CXXFLAGS_aarch64_linux_android"] = env["CFLAGS_aarch64_linux_android"]
+        env["RUSTFLAGS"] = (
+            f"-L native={ANDROID_PREFIX}/lib "
+            f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython{PY_MM}"
+        )
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "symbolica":
             cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
@@ -208,9 +214,10 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
             env["CFLAGS"] = f"-mno-outline-atomics -fPIC -I{ANDROID_PREFIX}/include"
             env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib"
-            env["GMP_DIR"] = ANDROID_PREFIX
-            env["MPFR_DIR"] = ANDROID_PREFIX
-            env["MPC_DIR"] = ANDROID_PREFIX
+            # gmp-mpfr-sys runs its system-library probe, so use the host
+            # compiler there; target-specific CC_* and Cargo's linker stay Android.
+            env["CC"] = shutil.which("cc") or "cc"
+            env["CPATH"] = f"{ANDROID_PREFIX}/include"
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
@@ -226,6 +233,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                 for d in os.listdir(src_dir)
                 if os.path.isdir(os.path.join(src_dir, d))
             ][0]
+            patched_symbolica_manifest = False
             for root, _, files in os.walk(extracted):
                 if "Cargo.toml" in files:
                     ct = os.path.join(root, "Cargo.toml")
@@ -239,9 +247,12 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt = re.sub(r'\[target\.\'cfg\(not\(target_arch = "wasm32"\)\)\'\.dependencies\][\s\S]*?(?=\n\[|\Z)', '', txt)
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
-                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["use-system-libs"]\n'
+                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["use-system-libs", "force-cross"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
-                        print("Patched Cargo.toml in symbolica to use-system-libs for gmp-mpfr-sys and remove symjit/oneloop in", ct)
+                        print("Patched Cargo.toml in symbolica to use the system GMP prefix and force cross-compilation in", ct)
+                        patched_symbolica_manifest = True
+            if not patched_symbolica_manifest:
+                raise RuntimeError("Symbolica Cargo.toml layout changed; Android feature patch was not applied")
             # symjit (JIT backend pulled in by community crates) only implements
             # PtrLen::with_size for linux/macos/windows, not target_os = "android".
             import urllib.request
@@ -376,8 +387,28 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
     else:
         cmd.append(f"-Csetup-args=--cross-file={cross}")
 
+    if pkg_key == "symbolica":
+        wheels_before = {
+            name: os.stat(os.path.join(tmp_out, name)).st_mtime_ns
+            for name in os.listdir(tmp_out)
+            if name.endswith(".whl")
+        }
     cmd.append(pkg)
     subprocess.run(cmd, env=env, check=True)
+    if pkg_key == "symbolica":
+        android_tag = f"android_{API}_arm64_v8a"
+        symbolica_wheels = [
+            name
+            for name in os.listdir(tmp_out)
+            if name.startswith("symbolica-")
+            and name.endswith(".whl")
+            and os.stat(os.path.join(tmp_out, name)).st_mtime_ns != wheels_before.get(name)
+        ]
+        if not symbolica_wheels or any(android_tag not in name for name in symbolica_wheels):
+            raise RuntimeError(
+                "Symbolica must produce an Android ARM64 wheel before retagging; "
+                f"found {symbolica_wheels or 'no new wheel'}"
+            )
 
 
 def main():
