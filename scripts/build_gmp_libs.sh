@@ -2,7 +2,7 @@
 set -euo pipefail
 
 GMP_VER="6.3.0"
-MPFR_VER="4.2.1"
+MPFR_VER="4.2.2"
 MPC_VER="1.4.1"
 TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64"
 PREFIX="$HOME/android-prefix"
