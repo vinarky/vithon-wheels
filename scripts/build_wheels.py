@@ -200,9 +200,12 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython{PY_MM}"
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "symbolica":
-            env["CARGO_FEATURE_FORCE_CROSS"] = "1"
-            env["GMP_MPFR_SYS_FORCE_CROSS"] = "1"
-            env["RUSTFLAGS"] += " --cfg gmp_mpfr_sys_force_cross"
+            env["GMP_LIB_DIR"] = f"{ANDROID_PREFIX}/lib"
+            env["MPFR_LIB_DIR"] = f"{ANDROID_PREFIX}/lib"
+            env["MPC_LIB_DIR"] = f"{ANDROID_PREFIX}/lib"
+            env["GMP_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
+            env["MPFR_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
+            env["MPC_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
