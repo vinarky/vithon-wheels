@@ -1,3 +1,7 @@
+import base64
+import csv
+import hashlib
+import io
 import os
 import re
 import shutil
@@ -148,7 +152,9 @@ def retag_wheel(whl_path):
     tag = f"android_{API}_arm64_v8a"
     new_base = re.sub(r"(?:manylinux[^-]*_x86_64|linux_x86_64|linux_aarch64|android_\d+_arm64_v8a)", tag, base)
     out_path = os.path.join(OUT_DIR, new_base)
-    with zipfile.ZipFile(whl_path, "r") as zin, zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zout:
+    record_path = None
+    files = []
+    with zipfile.ZipFile(whl_path, "r") as zin:
         for item in zin.infolist():
             data = zin.read(item.filename)
             name = item.filename
@@ -159,8 +165,23 @@ def retag_wheel(whl_path):
                 text = re.sub(r"(?:manylinux[^\s]*x86_64|linux_x86_64|linux_aarch64|android_\d+_arm64_v8a)", tag, text)
                 data = text.encode("utf-8")
             if name.endswith("/RECORD"):
-                data = b""
+                record_path = name
+                continue
+            files.append((name, data))
+    if record_path is None:
+        raise ValueError(f"Wheel is missing its RECORD file: {whl_path}")
+
+    record = io.StringIO(newline="")
+    writer = csv.writer(record, lineterminator="\n")
+    for name, data in files:
+        digest = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode("ascii")
+        writer.writerow((name, f"sha256={digest}", len(data)))
+    writer.writerow((record_path, "", ""))
+
+    with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zout:
+        for name, data in files:
             zout.writestr(name, data)
+        zout.writestr(record_path, record.getvalue().encode("utf-8"))
     if os.path.abspath(whl_path) != os.path.abspath(out_path):
         os.remove(whl_path)
     print("Built Android wheel:", out_path)
@@ -212,7 +233,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
             gmp_cache = os.path.join(ANDROID_PREFIX, "gmp-mpfr-sys-cache")
             gmp_target_cache = os.path.join(
-                gmp_cache, "1.7.1", "aarch64-linux-android"
+                gmp_cache, "1.7", "aarch64-linux-android", "1.7.1", "ctest"
             )
             os.makedirs(gmp_target_cache, exist_ok=True)
             for name in (
@@ -231,8 +252,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                     )
                 shutil.copy2(source, os.path.join(gmp_target_cache, name))
             env["GMP_MPFR_SYS_CACHE"] = gmp_cache
-            # The cache is keyed by generic CC and CFLAGS; leave both unset so
-            # the Android archives use the crate's plain target cache directory.
+            # Keep generic CC and CFLAGS unset so Cargo host helpers don't pick
+            # up Android settings; gmp-mpfr-sys loads these prebuilt target libs.
             env.pop("CC", None)
             env.pop("CFLAGS", None)
             src_dir = "/tmp/symbolica_src"
