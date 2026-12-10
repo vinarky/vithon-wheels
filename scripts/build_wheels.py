@@ -206,8 +206,11 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["CXX"] = cxx_bin
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
             env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
-            env["CFLAGS"] = "-mno-outline-atomics -fPIC"
-            env["CARGO_FEATURE_FORCE_CROSS"] = "1"
+            env["CFLAGS"] = f"-mno-outline-atomics -fPIC -I{ANDROID_PREFIX}/include"
+            env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib"
+            env["GMP_DIR"] = ANDROID_PREFIX
+            env["MPFR_DIR"] = ANDROID_PREFIX
+            env["MPC_DIR"] = ANDROID_PREFIX
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
@@ -236,9 +239,9 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt = re.sub(r'\[target\.\'cfg\(not\(target_arch = "wasm32"\)\)\'\.dependencies\][\s\S]*?(?=\n\[|\Z)', '', txt)
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
-                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
+                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["use-system-libs"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
-                        print("Patched Cargo.toml in symbolica to force-cross gmp-mpfr-sys and remove symjit/oneloop in", ct)
+                        print("Patched Cargo.toml in symbolica to use-system-libs for gmp-mpfr-sys and remove symjit/oneloop in", ct)
             # symjit (JIT backend pulled in by community crates) only implements
             # PtrLen::with_size for linux/macos/windows, not target_os = "android".
             import urllib.request
