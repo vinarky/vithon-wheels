@@ -18,7 +18,7 @@ export STRIP="$TOOLCHAIN/bin/llvm-strip"
 mkdir -p /tmp/gmp-build "$PREFIX"
 cd /tmp/gmp-build
 
-curl -fSL "https://ftpmirror.gnu.org/gmp/gmp-${GMP_VER}.tar.xz" -o gmp.tar.xz
+curl -fSL -k "https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VER}.tar.xz" -o gmp.tar.xz
 tar -xf gmp.tar.xz
 cd "gmp-${GMP_VER}"
 ./configure \
@@ -31,7 +31,7 @@ make -j"$(nproc)"
 make install
 
 cd /tmp/gmp-build
-curl -fSL "https://ftpmirror.gnu.org/mpfr/mpfr-${MPFR_VER}.tar.xz" -o mpfr.tar.xz
+curl -fSL -k "https://ftp.gnu.org/gnu/mpfr/mpfr-${MPFR_VER}.tar.xz" -o mpfr.tar.xz
 tar -xf mpfr.tar.xz
 cd "mpfr-${MPFR_VER}"
 ./configure \
@@ -45,7 +45,7 @@ make -j"$(nproc)"
 make install
 
 cd /tmp/gmp-build
-curl -fSL "https://ftpmirror.gnu.org/mpc/mpc-${MPC_VER}.tar.gz" -o mpc.tar.gz
+curl -fSL -k "https://ftp.gnu.org/gnu/mpc/mpc-${MPC_VER}.tar.gz" -o mpc.tar.gz
 tar -xzf mpc.tar.gz
 cd "mpc-${MPC_VER}"
 ./configure \
