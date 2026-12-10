@@ -200,8 +200,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython{PY_MM}"
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "symbolica":
+            env["GMP_MPFR_SYS_FORCE_CROSS"] = "1"
             env["RUSTFLAGS"] += " --cfg gmp_mpfr_sys_force_cross"
-            env["MATURIN_PEP517_ARGS"] += " --features gmp-mpfr-sys/force-cross"
             env["CC"] = cc_bin
             env["CXX"] = cxx_bin
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
