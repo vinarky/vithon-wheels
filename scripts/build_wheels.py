@@ -208,6 +208,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["GMP_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
             env["MPFR_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
             env["MPC_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
+            env["CFLAGS"] = f"-I{ANDROID_PREFIX}/include"
+            env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib"
             env["RUSTFLAGS"] += f" -C link-arg=-L{ANDROID_PREFIX}/lib"
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
