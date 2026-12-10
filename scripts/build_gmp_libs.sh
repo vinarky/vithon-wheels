@@ -14,7 +14,7 @@ download_with_fallback() {
 
   for url in "$@"; do
     echo "Downloading $url"
-    if curl -fSL --retry 3 --retry-all-errors "$url" -o "$output"; then
+    if curl -fSL --connect-timeout 15 --max-time 60 --retry 3 --retry-all-errors "$url" -o "$output"; then
       return 0
     fi
   done
@@ -35,11 +35,10 @@ mkdir -p /tmp/gmp-build "$PREFIX"
 cd /tmp/gmp-build
 
 download_with_fallback gmp.tar.xz \
-  "https://ftpmirror.gnu.org/gnu/gmp/gmp-${GMP_VER}.tar.xz" \
-  "https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VER}.tar.xz" \
-  "https://mirrors.kernel.org/gnu/gmp/gmp-${GMP_VER}.tar.xz"
+  "http://deb.debian.org/debian/pool/main/g/gmp/gmp_${GMP_VER}+dfsg.orig.tar.xz" \
+  "https://ftp.osuosl.org/pub/blfs/conglomeration/gmp/gmp-${GMP_VER}.tar.xz"
 tar -xf gmp.tar.xz
-cd "gmp-${GMP_VER}"
+cd "$(find . -maxdepth 1 -type d -name "gmp-${GMP_VER}*" -print -quit)"
 ./configure \
   --host=aarch64-linux-android \
   --prefix="$PREFIX" \
