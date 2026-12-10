@@ -232,8 +232,16 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
             env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
             gmp_cache = os.path.join(ANDROID_PREFIX, "gmp-mpfr-sys-cache")
+            gmp_cc = f"aarch64-linux-android{API}-clang"
+            env["PATH"] = f"{TOOLCHAIN}/bin:{env.get('PATH', '')}"
+            env["CC"] = gmp_cc
+            env.pop("CFLAGS", None)
             gmp_target_cache = os.path.join(
-                gmp_cache, "1.7", "aarch64-linux-android", "1.7.1", "ctest"
+                gmp_cache,
+                "1.7",
+                "aarch64-linux-android",
+                f"CC-{gmp_cc}",
+                "1.7.1",
             )
             os.makedirs(gmp_target_cache, exist_ok=True)
             for name in (
@@ -252,10 +260,6 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                     )
                 shutil.copy2(source, os.path.join(gmp_target_cache, name))
             env["GMP_MPFR_SYS_CACHE"] = gmp_cache
-            # Keep generic CC and CFLAGS unset so Cargo host helpers don't pick
-            # up Android settings; gmp-mpfr-sys loads these prebuilt target libs.
-            env.pop("CC", None)
-            env.pop("CFLAGS", None)
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
