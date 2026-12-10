@@ -101,10 +101,10 @@ jobs:
             bash scripts/build_xml_libs.sh
           fi
 
-      - name: Build GMP/MPFR/MPC if gmpy2 or symbolica requested
+      - name: Build GMP/MPFR/MPC if gmpy2 requested
         run: |
           PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
-          if [[ ",${PKGS}," == *",gmpy2,"* || ",${PKGS}," == *",symbolica,"* ]]; then
+          if [[ ",${PKGS}," == *",gmpy2,"* ]]; then
             bash scripts/build_gmp_libs.sh
           fi
 
