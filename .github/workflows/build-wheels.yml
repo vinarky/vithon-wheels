@@ -144,7 +144,6 @@ jobs:
           fi
 
       - name: Build requested Python wheels
-        timeout-minutes: 30
         run: |
           python scripts/build_wheels.py "${{ github.event.inputs.packages || 'symbolica' }}"
 
