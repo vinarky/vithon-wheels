@@ -233,14 +233,15 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
             env["CARGO_PROFILE_RELEASE_LTO"] = "off"
             env["CARGO_PROFILE_RELEASE_CODEGEN_UNITS"] = "16"
-            cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
-            env["CXX"] = cxx_bin
-            env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
-            env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
+            env["CC"] = "/usr/bin/gcc"
+            env["CXX"] = "/usr/bin/g++"
+            env["AR"] = "/usr/bin/ar"
+            env["RANLIB"] = "/usr/bin/ranlib"
+            env["HOST_CC"] = "/usr/bin/gcc"
+            env["HOST_CFLAGS"] = ""
             gmp_cache = os.path.join(ANDROID_PREFIX, "gmp-mpfr-sys-cache")
             gmp_cc = f"aarch64-linux-android{API}-clang"
             env["PATH"] = f"{TOOLCHAIN}/bin:{env.get('PATH', '')}"
-            env["CC"] = gmp_cc
             env.pop("CFLAGS", None)
             gmp_target_cache = os.path.join(
                 gmp_cache,
