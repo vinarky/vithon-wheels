@@ -239,6 +239,50 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
                         print("Patched Cargo.toml in symbolica to force-cross gmp-mpfr-sys and remove symjit/oneloop in", ct)
+            # symjit (JIT backend pulled in by community crates) only implements
+            # PtrLen::with_size for linux/macos/windows, not target_os = "android".
+            import urllib.request
+            lock_txt = open(os.path.join(extracted, "Cargo.lock"), "r", encoding="utf-8").read()
+            sj = re.search(r'name = "symjit"\s*\nversion = "([^"]+)"', lock_txt)
+            if sj:
+                sj_ver = sj.group(1)
+                sj_dir = "/tmp/symjit_patched"
+                shutil.rmtree(sj_dir, ignore_errors=True)
+                os.makedirs(sj_dir, exist_ok=True)
+                crate_path = os.path.join(sj_dir, "symjit.crate")
+                urllib.request.urlretrieve(f"https://static.crates.io/crates/symjit/symjit-{sj_ver}.crate", crate_path)
+                shutil.unpack_archive(crate_path, sj_dir, format="gztar")
+                sj_src = os.path.join(sj_dir, f"symjit-{sj_ver}")
+                mem_rs = os.path.join(sj_src, "rust", "memory.rs")
+                mem = open(mem_rs, "r", encoding="utf-8").read()
+                anchor = '    #[cfg(all(target_os = "macos"))]\n    fn with_size'
+                android_fn = (
+                    '    #[cfg(target_os = "android")]\n'
+                    '    fn with_size(size: usize, _huge: bool) -> io::Result<Self> {\n'
+                    '        assert_ne!(size, 0);\n'
+                    '        let page_size = region::page::size();\n'
+                    '        let alloc_size = region::page::ceil(size as *const ()) as usize;\n'
+                    '        let layout = alloc::Layout::from_size_align(alloc_size, page_size).unwrap();\n'
+                    '        let ptr = unsafe { alloc::alloc(layout) };\n'
+                    '        if !ptr.is_null() {\n'
+                    '            Ok(Self { ptr, len: alloc_size })\n'
+                    '        } else {\n'
+                    '            Err(io::Error::from(io::ErrorKind::OutOfMemory))\n'
+                    '        }\n'
+                    '    }\n\n'
+                )
+                if anchor not in mem:
+                    raise RuntimeError("symjit memory.rs anchor not found; update Android patch for symjit " + sj_ver)
+                open(mem_rs, "w", encoding="utf-8").write(mem.replace(anchor, android_fn + anchor, 1))
+                top_ct = os.path.join(extracted, "Cargo.toml")
+                top = open(top_ct, "r", encoding="utf-8").read()
+                patch_line = f'symjit = {{ path = "{sj_src}" }}\n'
+                if "[patch.crates-io]" in top:
+                    top = top.replace("[patch.crates-io]\n", "[patch.crates-io]\n" + patch_line, 1)
+                else:
+                    top += "\n[patch.crates-io]\n" + patch_line
+                open(top_ct, "w", encoding="utf-8").write(top)
+                print("Patched symjit", sj_ver, "for target_os = android")
             subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
             pkg = extracted
         if pkg_key == "cryptography":
