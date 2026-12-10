@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: "Packages to build (comma-separated: scipy,statsmodels,scikit-learn,safetensors)"
+        description: "Packages to build (comma-separated: scipy,symbolica,statsmodels,scikit-learn,safetensors)"
         required: false
         default: "scipy,statsmodels,scikit-learn"
   push:
