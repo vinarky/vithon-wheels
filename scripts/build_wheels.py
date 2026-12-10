@@ -289,19 +289,25 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                     txt = open(ct, "r", encoding="utf-8").read()
                     if "symbolica/native_code_generation" in txt or "oneloop" in txt:
                         txt = re.sub(r'"symbolica/native_code_generation"\s*,?\s*', '', txt)
-                        txt = re.sub(r'"dep:oneloop-python"\s*,?\s*', '', txt)
-                        txt = re.sub(r'"dep:oneloop"\s*,?\s*', '', txt)
-                        txt = re.sub(r'"dep:vakint"\s*,?\s*', '', txt)
-                        txt = re.sub(r'"vakint/python_stubgen"\s*,?\s*', '', txt)
-                        txt = re.sub(r'\[target\.\'cfg\(not\(target_arch = "wasm32"\)\)\'\.dependencies\][\s\S]*?(?=\n\[|\Z)', '', txt)
-                        txt = re.sub(r'oneloop-python\s*=.*', '', txt)
-                        txt = re.sub(r'oneloop\s*=.*', '', txt)
                         txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
                         print("Patched Cargo.toml in symbolica to use the Android GMP cache and force cross-compilation in", ct)
                         patched_symbolica_manifest = True
             if not patched_symbolica_manifest:
                 raise RuntimeError("Symbolica Cargo.toml layout changed; Android feature patch was not applied")
+            pyproject = os.path.join(extracted, "pyproject.toml")
+            with open(pyproject, "r", encoding="utf-8") as f:
+                pyproject_txt = f.read()
+            maturin_features = 'features = ["pyo3/extension-module"]'
+            if maturin_features not in pyproject_txt:
+                raise RuntimeError("Symbolica maturin features changed; Android community feature patch was not applied")
+            pyproject_txt = pyproject_txt.replace(
+                maturin_features,
+                'features = ["pyo3/extension-module", "community"]',
+                1,
+            )
+            with open(pyproject, "w", encoding="utf-8") as f:
+                f.write(pyproject_txt)
             # symjit (JIT backend pulled in by community crates) only implements
             # PtrLen::with_size for linux/macos/windows, not target_os = "android".
             import urllib.request
