@@ -206,17 +206,35 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         )
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "symbolica":
-            cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
             cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
-            env["CC"] = cc_bin
             env["CXX"] = cxx_bin
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
             env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
-            env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib"
-            # gmp-mpfr-sys runs its system-library probe, so use the host
-            # compiler there; target-specific CC_* and Cargo's linker stay Android.
-            env["CC"] = shutil.which("cc") or "cc"
-            env["CPATH"] = f"{ANDROID_PREFIX}/include"
+            gmp_cache = os.path.join(ANDROID_PREFIX, "gmp-mpfr-sys-cache")
+            gmp_target_cache = os.path.join(
+                gmp_cache, "1.7.1", "aarch64-linux-android"
+            )
+            os.makedirs(gmp_target_cache, exist_ok=True)
+            for name in (
+                "libgmp.a",
+                "gmp.h",
+                "libmpfr.a",
+                "mpfr.h",
+                "libmpc.a",
+                "mpc.h",
+            ):
+                source_dir = "lib" if name.endswith(".a") else "include"
+                source = os.path.join(ANDROID_PREFIX, source_dir, name)
+                if not os.path.isfile(source):
+                    raise FileNotFoundError(
+                        f"Required Android GMP cache input not found: {source}"
+                    )
+                shutil.copy2(source, os.path.join(gmp_target_cache, name))
+            env["GMP_MPFR_SYS_CACHE"] = gmp_cache
+            # The cache is keyed by generic CC and CFLAGS; leave both unset so
+            # the Android archives use the crate's plain target cache directory.
+            env.pop("CC", None)
+            env.pop("CFLAGS", None)
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
@@ -246,9 +264,9 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt = re.sub(r'\[target\.\'cfg\(not\(target_arch = "wasm32"\)\)\'\.dependencies\][\s\S]*?(?=\n\[|\Z)', '', txt)
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
-                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["use-system-libs", "force-cross"]\n'
+                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
-                        print("Patched Cargo.toml in symbolica to use the system GMP prefix and force cross-compilation in", ct)
+                        print("Patched Cargo.toml in symbolica to use the Android GMP cache and force cross-compilation in", ct)
                         patched_symbolica_manifest = True
             if not patched_symbolica_manifest:
                 raise RuntimeError("Symbolica Cargo.toml layout changed; Android feature patch was not applied")
