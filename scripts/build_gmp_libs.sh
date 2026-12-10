@@ -35,7 +35,8 @@ mkdir -p /tmp/gmp-build "$PREFIX"
 cd /tmp/gmp-build
 
 download_with_fallback gmp.tar.xz \
-  "https://ftp.osuosl.org/pub/blfs/conglomeration/gmp/gmp-${GMP_VER}.tar.xz"
+  "https://mirrors.tuna.tsinghua.edu.cn/gnu/gmp/gmp-${GMP_VER}.tar.xz" \
+  "https://mirrors.kernel.org/gnu/gmp/gmp-${GMP_VER}.tar.xz"
 tar -xf gmp.tar.xz
 cd "$(find . -maxdepth 1 -type d -name "gmp-${GMP_VER}*" -print -quit)"
 ./configure \
