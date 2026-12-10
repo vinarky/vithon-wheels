@@ -203,10 +203,33 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["CARGO_FEATURE_FORCE_CROSS"] = "1"
             env["GMP_MPFR_SYS_FORCE_CROSS"] = "1"
             env["RUSTFLAGS"] += " --cfg gmp_mpfr_sys_force_cross"
-            env["MATURIN_PEP517_ARGS"] += " --no-default-features --features module,community,symbolica/integer-gmp,symbolica/float-mpfr,symbolica/tracing_max_level_info,hyperbolica/native,spynso3/native,linnet-render-py/native,feynkit-py/native,rustred-feynkit/native,symbolica-amflow/python,fastsecdec-python/native"
-            env["CC"] = cc_bin
-            env["CXX"] = cxx_bin
-            env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
+            src_dir = "/tmp/symbolica_src"
+            shutil.rmtree(src_dir, ignore_errors=True)
+            os.makedirs(src_dir, exist_ok=True)
+            subprocess.run(
+                [sys.executable, "-m", "pip", "download", "--no-deps", "--no-build-isolation", "--no-binary", ":all:", "-d", src_dir, pkg],
+                env=base_env,
+                check=True,
+            )
+            archive = [os.path.join(src_dir, f) for f in os.listdir(src_dir) if f.endswith(".tar.gz") or f.endswith(".zip")][0]
+            shutil.unpack_archive(archive, src_dir)
+            extracted = [
+                os.path.join(src_dir, d)
+                for d in os.listdir(src_dir)
+                if os.path.isdir(os.path.join(src_dir, d))
+            ][0]
+            for root, _, files in os.walk(extracted):
+                if "Cargo.toml" in files:
+                    ct = os.path.join(root, "Cargo.toml")
+                    txt = open(ct, "r", encoding="utf-8").read()
+                    if "oneloop" in txt:
+                        txt = txt.replace('"dep:oneloop-python",', '').replace('"dep:oneloop",', '')
+                        txt = re.sub(r'oneloop-python\s*=.*', '', txt)
+                        txt = re.sub(r'oneloop\s*=.*', '', txt)
+                        open(ct, "w", encoding="utf-8").write(txt)
+                        print("Patched Cargo.toml to remove oneloop/symjit in", ct)
+            subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
+            pkg = extracted
         if pkg_key == "cryptography":
             env["OPENSSL_DIR"] = f"{HOME}/android-openssl"
             env["OPENSSL_STATIC"] = "1"
