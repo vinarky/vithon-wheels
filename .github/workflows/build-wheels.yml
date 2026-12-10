@@ -6,7 +6,7 @@ on:
       packages:
         description: "Packages to build (comma-separated: scipy,symbolica,statsmodels,scikit-learn,safetensors)"
         required: false
-        default: "scipy,symbolica,statsmodels,scikit-learn"
+        default: "symbolica"
   push:
     branches: [main]
     paths:
@@ -96,42 +96,42 @@ jobs:
 
       - name: Build libxml2 and libxslt if lxml requested
         run: |
-          PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          PKGS="${{ github.event.inputs.packages || 'symbolica' }}"
           if [[ ",${PKGS}," == *",lxml,"* ]]; then
             bash scripts/build_xml_libs.sh
           fi
 
       - name: Build GMP/MPFR/MPC if gmpy2 or symbolica requested
         run: |
-          PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          PKGS="${{ github.event.inputs.packages || 'symbolica' }}"
           if [[ ",${PKGS}," == *",gmpy2,"* || ",${PKGS}," == *",symbolica,"* ]]; then
             bash scripts/build_gmp_libs.sh
           fi
 
       - name: Build OpenSSL if cryptography requested
         run: |
-          PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          PKGS="${{ github.event.inputs.packages || 'symbolica' }}"
           if [[ ",${PKGS}," == *",cryptography,"* ]]; then
             bash scripts/build_openssl.sh
           fi
 
       - name: Build GEOS if shapely requested
         run: |
-          PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          PKGS="${{ github.event.inputs.packages || 'symbolica' }}"
           if [[ ",${PKGS}," == *",shapely,"* ]]; then
             bash scripts/build_geos.sh
           fi
 
       - name: Build libjpeg-turbo if pillow requested
         run: |
-          PKGS="${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          PKGS="${{ github.event.inputs.packages || 'symbolica' }}"
           if [[ ",${PKGS}," == *",pillow,"* ]]; then
             bash scripts/build_pillow_libs.sh
           fi
 
       - name: Build requested Python wheels
         run: |
-          python scripts/build_wheels.py "${{ github.event.inputs.packages || 'scipy,statsmodels,scikit-learn' }}"
+          python scripts/build_wheels.py "${{ github.event.inputs.packages || 'symbolica' }}"
 
       - name: Save Cargo registry and target cache
         if: always() && steps.restore-cargo.outputs.cache-hit != 'true'
@@ -155,13 +155,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="android-aarch64-wheels"
-          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Android aarch64 wheels" \
-              --notes "Android aarch64 Python wheels."
-          fi
+          TAG="v1.0.0"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
 
           shopt -s nullglob
           wheels=(wheels_out/*.whl)
