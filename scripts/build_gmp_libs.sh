@@ -7,6 +7,22 @@ MPC_VER="1.4.1"
 TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64"
 PREFIX="$HOME/android-prefix"
 
+download_with_fallback() {
+  local output="$1"
+  shift
+  local url
+
+  for url in "$@"; do
+    echo "Downloading $url"
+    if curl -fSL --retry 3 --retry-all-errors "$url" -o "$output"; then
+      return 0
+    fi
+  done
+
+  echo "Failed to download $output from all configured URLs" >&2
+  return 1
+}
+
 export CC="$TOOLCHAIN/bin/aarch64-linux-android${ANDROID_API}-clang -mno-outline-atomics"
 export CXX="$TOOLCHAIN/bin/aarch64-linux-android${ANDROID_API}-clang++ -mno-outline-atomics"
 export CFLAGS="-fPIC -O2"
@@ -18,7 +34,10 @@ export STRIP="$TOOLCHAIN/bin/llvm-strip"
 mkdir -p /tmp/gmp-build "$PREFIX"
 cd /tmp/gmp-build
 
-curl -fSL -k "https://gmplib.org/download/gmp/gmp-${GMP_VER}.tar.xz" -o gmp.tar.xz
+download_with_fallback gmp.tar.xz \
+  "https://ftpmirror.gnu.org/gnu/gmp/gmp-${GMP_VER}.tar.xz" \
+  "https://ftp.gnu.org/gnu/gmp/gmp-${GMP_VER}.tar.xz" \
+  "https://mirrors.kernel.org/gnu/gmp/gmp-${GMP_VER}.tar.xz"
 tar -xf gmp.tar.xz
 cd "gmp-${GMP_VER}"
 ./configure \
