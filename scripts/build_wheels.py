@@ -228,8 +228,9 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                     ct = os.path.join(root, "Cargo.toml")
                     txt = open(ct, "r", encoding="utf-8").read()
                     if "symbolica/native_code_generation" in txt or "oneloop" in txt:
-                        txt = txt.replace('"symbolica/native_code_generation",', '')
-                        txt = txt.replace('"dep:oneloop-python",', '').replace('"dep:oneloop",', '')
+                        txt = re.sub(r'"symbolica/native_code_generation"\s*,?\s*', '', txt)
+                        txt = re.sub(r'"dep:oneloop-python"\s*,?\s*', '', txt)
+                        txt = re.sub(r'"dep:oneloop"\s*,?\s*', '', txt)
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
                         txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
