@@ -211,7 +211,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             os.makedirs(src_dir, exist_ok=True)
             subprocess.run(
                 [sys.executable, "-m", "pip", "download", "--no-deps", "--no-build-isolation", "--no-binary", ":all:", "-d", src_dir, pkg],
-                env=base_env,
+                env=env,
                 check=True,
             )
             archive = [os.path.join(src_dir, f) for f in os.listdir(src_dir) if f.endswith(".tar.gz") or f.endswith(".zip")][0]
