@@ -212,7 +212,6 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["CXX"] = cxx_bin
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
             env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
-            env["CFLAGS"] = f"-mno-outline-atomics -fPIC -I{ANDROID_PREFIX}/include"
             env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib"
             # gmp-mpfr-sys runs its system-library probe, so use the host
             # compiler there; target-specific CC_* and Cargo's linker stay Android.
