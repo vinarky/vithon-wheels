@@ -222,12 +222,13 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                 if "Cargo.toml" in files:
                     ct = os.path.join(root, "Cargo.toml")
                     txt = open(ct, "r", encoding="utf-8").read()
-                    if "oneloop" in txt:
+                    if "symbolica/native_code_generation" in txt or "oneloop" in txt:
+                        txt = txt.replace('"symbolica/native_code_generation",', '')
                         txt = txt.replace('"dep:oneloop-python",', '').replace('"dep:oneloop",', '')
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
                         open(ct, "w", encoding="utf-8").write(txt)
-                        print("Patched Cargo.toml to remove oneloop/symjit in", ct)
+                        print("Patched Cargo.toml to remove symjit/native_code_generation/oneloop in", ct)
             subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
             pkg = extracted
         if pkg_key == "cryptography":
