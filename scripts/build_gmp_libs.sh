@@ -45,8 +45,8 @@ make -j"$(nproc)"
 make install
 
 cd /tmp/gmp-build
-curl -fSL -k "https://ftp.gnu.org/gnu/mpc/mpc-${MPC_VER}.tar.gz" -o mpc.tar.gz
-tar -xzf mpc.tar.gz
+curl -fSL -k "https://ftp.gnu.org/gnu/mpc/mpc-${MPC_VER}.tar.xz" -o mpc.tar.xz
+tar -xf mpc.tar.xz
 cd "mpc-${MPC_VER}"
 ./configure \
   --host=aarch64-linux-android \
