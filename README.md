@@ -6,3 +6,4 @@ Automated GitHub Actions builder for Android ARM64 (`cp315-cp315-android_24_arm6
 
 Run the **Build Android Wheels** workflow manually from the **Actions** tab (`workflow_dispatch`), or push changes to `main`.
 Built `.whl` files are uploaded as workflow artifacts and published to Releases / GitHub Pages (`/simple/`).
+After a successful build or artifact publish, the PEP 503 index is regenerated from the release assets and published to the `gh-pages` branch.

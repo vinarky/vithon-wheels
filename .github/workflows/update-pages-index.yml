@@ -1,0 +1,61 @@
+name: Update GitHub Pages package index
+
+on:
+  workflow_run:
+    workflows:
+      - Build Android Wheels
+      - Publish Android Wheels from Run
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pep503-pages-index
+  cancel-in-progress: false
+
+jobs:
+  update-index:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the index generator
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Check out the Pages branch
+        env:
+          PAGES_DIR: ${{ runner.temp }}/gh-pages
+        run: |
+          git fetch origin gh-pages:refs/remotes/origin/gh-pages
+          git worktree add --detach "$PAGES_DIR" origin/gh-pages
+
+      - name: Generate the PEP 503 index from release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PAGES_DIR: ${{ runner.temp }}/gh-pages
+          RELEASE_METADATA: ${{ runner.temp }}/release-assets.json
+        run: |
+          gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" --json assets > "$RELEASE_METADATA"
+          python tools/generate_pep503_index.py \
+            --release-assets "$RELEASE_METADATA" \
+            --output-dir "$PAGES_DIR/simple"
+
+      - name: Publish the updated index
+        env:
+          PAGES_DIR: ${{ runner.temp }}/gh-pages
+        run: |
+          git -C "$PAGES_DIR" config user.name "github-actions[bot]"
+          git -C "$PAGES_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$PAGES_DIR" add --all simple
+          if git -C "$PAGES_DIR" diff --cached --quiet; then
+            echo "The PEP 503 index is already up to date."
+            exit 0
+          fi
+          git -C "$PAGES_DIR" commit -m "Update PEP 503 index from v1.0.0 release"
+          git -C "$PAGES_DIR" push origin HEAD:gh-pages
