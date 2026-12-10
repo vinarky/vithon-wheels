@@ -195,6 +195,8 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         "--no-deps", "--no-build-isolation", "--no-binary", ":all:",
         "-w", tmp_out,
     ]
+    if pkg_key == "symbolica":
+        cmd.append("-v")
     if pkg_key in MATURIN_PKGS:
         cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
         cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
@@ -227,6 +229,10 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         )
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "symbolica":
+            env["CARGO_BUILD_JOBS"] = "2"
+            env["CARGO_PROFILE_RELEASE_DEBUG"] = "0"
+            env["CARGO_PROFILE_RELEASE_LTO"] = "off"
+            env["CARGO_PROFILE_RELEASE_CODEGEN_UNITS"] = "16"
             cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
             env["CXX"] = cxx_bin
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
