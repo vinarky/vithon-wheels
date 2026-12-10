@@ -101,7 +101,21 @@ jobs:
             bash scripts/build_xml_libs.sh
           fi
 
+      - name: Cache GMP/MPFR/MPC prefix
+        id: cache-gmp
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/android-prefix/include/gmp.h
+            ~/android-prefix/include/mpfr.h
+            ~/android-prefix/include/mpc.h
+            ~/android-prefix/lib/libgmp.a
+            ~/android-prefix/lib/libmpfr.a
+            ~/android-prefix/lib/libmpc.a
+          key: gmp-android-${{ env.ANDROID_API }}-${{ hashFiles('scripts/build_gmp_libs.sh') }}
+
       - name: Build GMP/MPFR/MPC if gmpy2 or symbolica requested
+        if: steps.cache-gmp.outputs.cache-hit != 'true'
         run: |
           PKGS="${{ github.event.inputs.packages || 'symbolica' }}"
           if [[ ",${PKGS}," == *",gmpy2,"* || ",${PKGS}," == *",symbolica,"* ]]; then
