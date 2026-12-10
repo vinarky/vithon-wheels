@@ -200,17 +200,14 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
         env["RUSTFLAGS"] = f"-C link-arg=-L{PY_PREFIX}/lib -C link-arg=-lpython{PY_MM}"
         env["MATURIN_PEP517_ARGS"] = "--target aarch64-linux-android"
         if pkg_key == "symbolica":
-            env["CARGO_FEATURE_USE_SYSTEM_LIBS"] = "1"
+            cc_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang"
+            cxx_bin = f"{TOOLCHAIN}/bin/aarch64-linux-android{API}-clang++"
+            env["CC"] = cc_bin
+            env["CXX"] = cxx_bin
+            env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
+            env["RANLIB"] = f"{TOOLCHAIN}/bin/llvm-ranlib"
+            env["CFLAGS"] = "-mno-outline-atomics -fPIC"
             env["CARGO_FEATURE_FORCE_CROSS"] = "1"
-            env["GMP_LIB_DIR"] = f"{ANDROID_PREFIX}/lib"
-            env["MPFR_LIB_DIR"] = f"{ANDROID_PREFIX}/lib"
-            env["MPC_LIB_DIR"] = f"{ANDROID_PREFIX}/lib"
-            env["GMP_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
-            env["MPFR_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
-            env["MPC_INCLUDE_DIR"] = f"{ANDROID_PREFIX}/include"
-            env["CFLAGS"] = f"-I{ANDROID_PREFIX}/include"
-            env["LDFLAGS"] = f"-L{ANDROID_PREFIX}/lib"
-            env["RUSTFLAGS"] += f" -C link-arg=-L{ANDROID_PREFIX}/lib"
             src_dir = "/tmp/symbolica_src"
             shutil.rmtree(src_dir, ignore_errors=True)
             os.makedirs(src_dir, exist_ok=True)
@@ -235,9 +232,9 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt = txt.replace('"dep:oneloop-python",', '').replace('"dep:oneloop",', '')
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
-                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["use-system-libs"]\n'
+                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
-                        print("Patched Cargo.toml in symbolica to use-system-libs and remove symjit/oneloop in", ct)
+                        print("Patched Cargo.toml in symbolica to force-cross gmp-mpfr-sys and remove symjit/oneloop in", ct)
             subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
             pkg = extracted
         if pkg_key == "cryptography":
