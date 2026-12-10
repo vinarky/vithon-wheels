@@ -230,8 +230,9 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
                         txt = txt.replace('"dep:oneloop-python",', '').replace('"dep:oneloop",', '')
                         txt = re.sub(r'oneloop-python\s*=.*', '', txt)
                         txt = re.sub(r'oneloop\s*=.*', '', txt)
+                        txt += '\n\n[dependencies.gmp-mpfr-sys]\nversion = "1.7"\nfeatures = ["force-cross"]\n'
                         open(ct, "w", encoding="utf-8").write(txt)
-                        print("Patched Cargo.toml to remove symjit/native_code_generation/oneloop in", ct)
+                        print("Patched Cargo.toml in symbolica to add gmp-mpfr-sys force-cross and remove symjit/oneloop in", ct)
             subprocess.run(["rustup", "target", "add", "aarch64-linux-android"], cwd=extracted, env=env, check=True)
             pkg = extracted
         if pkg_key == "cryptography":
