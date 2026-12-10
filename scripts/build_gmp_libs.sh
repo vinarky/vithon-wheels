@@ -35,7 +35,6 @@ mkdir -p /tmp/gmp-build "$PREFIX"
 cd /tmp/gmp-build
 
 download_with_fallback gmp.tar.xz \
-  "http://deb.debian.org/debian/pool/main/g/gmp/gmp_${GMP_VER}+dfsg.orig.tar.xz" \
   "https://ftp.osuosl.org/pub/blfs/conglomeration/gmp/gmp-${GMP_VER}.tar.xz"
 tar -xf gmp.tar.xz
 cd "$(find . -maxdepth 1 -type d -name "gmp-${GMP_VER}*" -print -quit)"
