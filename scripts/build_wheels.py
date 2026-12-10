@@ -203,6 +203,7 @@ def build_package(pkg, wrappers, cross, cmake_tc, base_env, tmp_out):
             env["CARGO_FEATURE_FORCE_CROSS"] = "1"
             env["GMP_MPFR_SYS_FORCE_CROSS"] = "1"
             env["RUSTFLAGS"] += " --cfg gmp_mpfr_sys_force_cross"
+            env["MATURIN_PEP517_ARGS"] += " --no-default-features --features module,community,symbolica/integer-gmp,symbolica/float-mpfr,symbolica/tracing_max_level_info,hyperbolica/native,spynso3/native,linnet-render-py/native,feynkit-py/native,rustred-feynkit/native,symbolica-amflow/python,fastsecdec-python/native"
             env["CC"] = cc_bin
             env["CXX"] = cxx_bin
             env["AR"] = f"{TOOLCHAIN}/bin/llvm-ar"
